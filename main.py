@@ -30,13 +30,21 @@ def validate(text: str) -> None:
         raise ValueError("entry must not contain control characters")
     if len(text) > 280:
         raise ValueError("entry must be at most 280 characters")
+    try:
+        text.encode("utf-8")
+    except UnicodeEncodeError as exc:
+        raise ValueError("entry must be valid UTF-8 text") from exc
 
 
 def main() -> int:
     validate(ENTRY)
     output_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "/output"))
-    output_dir.mkdir(parents=True, exist_ok=True)
-    (output_dir / "entry.txt").write_text(ENTRY + "\n", encoding="utf-8")
+    try:
+        output_dir.mkdir(parents=True, exist_ok=True)
+        (output_dir / "entry.txt").write_text(ENTRY + "\n", encoding="utf-8")
+    except OSError as exc:
+        print(f"error: cannot write entry.txt in {output_dir}: {exc}", file=sys.stderr)
+        return 1
     print(f"Wrote {len(ENTRY)} characters to {output_dir / 'entry.txt'}")
     return 0
 
